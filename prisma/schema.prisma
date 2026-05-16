@@ -17,3 +17,126 @@ model TestModel {
   @@index([email, id])
   @@map("test_model")
 }
+
+enum Role {
+  LANDLORD
+  CARETAKER
+}
+
+enum PaymentMethod {
+  CASH
+  MPESA
+  CARD
+  BANK_TRANSFER
+}
+
+enum InvoiceStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  cid       Int      @unique @default(autoincrement())
+  name      String
+  email     String?  @unique
+  role      Role     @default(CARETAKER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownedProperties   Property[] @relation("LandlordProperties")
+  managedProperties Property[] @relation("CaretakerProperties")
+}
+
+model Utilities {
+  id    String  @id @default(cuid())
+  name  String
+  price Decimal
+}
+
+model Property {
+  id          String   @id @default(uuid())
+  cid         Int      @unique @default(autoincrement())
+  name        String
+  location    String
+  rentAmount  Float
+  utilityFees String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ownerId String
+  owner   User   @relation("LandlordProperties", fields: [ownerId], references: [id])
+
+  caretakerId String?
+  caretaker   User?   @relation("CaretakerProperties", fields: [caretakerId], references: [id])
+
+  rooms Room[]
+}
+
+model Room {
+  id         String   @id @default(uuid())
+  name       String
+  isOccupied Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id])
+
+  tenants  Tenant[]
+  invoices Invoice[]
+}
+
+model Tenant {
+  id                 String   @id @default(uuid())
+  name               String
+  email              String?
+  phone              String   @unique
+  identificationDocs String?
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  roomId String
+  room   Room   @relation(fields: [roomId], references: [id])
+
+  invoices Invoice[]
+  payments Payment[]
+}
+
+model Invoice {
+  id        String        @id @default(uuid())
+  cid       Int           @unique @default(autoincrement())
+  amount    Float
+  dueDate   DateTime
+  discount  Float         @default(0)
+  penalty   Float         @default(0)
+  status    InvoiceStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  roomId String
+  room   Room   @relation(fields: [roomId], references: [id])
+
+  payments Payment[]
+}
+
+model Payment {
+  id        String        @id @default(uuid())
+  cid       Int           @unique @default(autoincrement())
+  amount    Float
+  type      PaymentMethod @default(MPESA)
+  reference String?
+  createdAt DateTime      @default(now())
+
+  invoiceId String?
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id])
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+}

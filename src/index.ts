@@ -3,7 +3,7 @@ import express, { type Request, type Response } from 'express';
 
 dotenv.config();
 
-const PORT = (process.env.PORT as string) || 3030;
+const PORT = (process.env.PORT as string) || '3030';
 
 const app = express();
 app.use(express.json());
