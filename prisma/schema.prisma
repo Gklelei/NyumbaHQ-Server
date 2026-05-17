@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../src/generated/prisma"
 }
 
@@ -7,20 +7,10 @@ datasource db {
   provider = "postgresql"
 }
 
-model TestModel {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
-
-  @@index([email, id])
-  @@map("test_model")
-}
-
 enum Role {
   LANDLORD
   CARETAKER
+  SUPER_ADMIN
 }
 
 enum PaymentMethod {
@@ -37,93 +27,134 @@ enum InvoiceStatus {
   OVERDUE
 }
 
+model TestModel {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([email, id])
+  @@map("test_model")
+}
+
 model User {
   id        String   @id @default(uuid())
   cid       Int      @unique @default(autoincrement())
   name      String
-  email     String?  @unique
+  email     String   @unique
   role      Role     @default(CARETAKER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  password  String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   ownedProperties   Property[] @relation("LandlordProperties")
   managedProperties Property[] @relation("CaretakerProperties")
+
+  verifications Verification[]
+
+  @@map("users")
 }
 
-model Utilities {
-  id    String  @id @default(cuid())
-  name  String
-  price Decimal
+model Utility {
+  id           String  @id @default(cuid())
+  name         String
+  pricePerUnit Decimal @map("price_per_unit")
+  units        Int     @default(1)
+
+  properties Property[]
+
+  @@map("utilities")
 }
 
 model Property {
-  id          String   @id @default(uuid())
-  cid         Int      @unique @default(autoincrement())
-  name        String
-  location    String
-  rentAmount  Float
-  utilityFees String[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(uuid())
+  cid        Int      @unique @default(autoincrement())
+  name       String
+  location   String
+  rentAmount Float    @map("rent_amount")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
-  ownerId String
+  ownerId String @map("owner_id")
   owner   User   @relation("LandlordProperties", fields: [ownerId], references: [id])
 
-  caretakerId String?
+  caretakerId String? @map("caretaker_id")
   caretaker   User?   @relation("CaretakerProperties", fields: [caretakerId], references: [id])
 
-  rooms Room[]
+  rooms     Room[]
+  utilities Utility[]
+
+  @@map("properties")
 }
 
 model Room {
   id         String   @id @default(uuid())
   name       String
-  isOccupied Boolean  @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  isOccupied Boolean  @default(false) @map("is_occupied")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
-  propertyId String
+  propertyId String   @map("property_id")
   property   Property @relation(fields: [propertyId], references: [id])
 
   tenants  Tenant[]
   invoices Invoice[]
+
+  @@map("rooms")
 }
 
 model Tenant {
-  id                 String   @id @default(uuid())
-  name               String
-  email              String?
-  phone              String   @unique
-  identificationDocs String?
-  isActive           Boolean  @default(true)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id        String   @id @default(uuid())
+  name      String
+  email     String?
+  phone     String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  roomId String
+  roomId String @map("room_id")
   room   Room   @relation(fields: [roomId], references: [id])
+
+  identificationDocs IdentificationDoc[]
 
   invoices Invoice[]
   payments Payment[]
+
+  @@map("tenants")
+}
+
+model IdentificationDoc {
+  id       String  @id @default(cuid()) @db.VarChar(100)
+  name     String
+  imageUrl String? @map("image_url")
+
+  tenantId String @map("tenant_id")
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("identification_docs")
 }
 
 model Invoice {
   id        String        @id @default(uuid())
   cid       Int           @unique @default(autoincrement())
   amount    Float
-  dueDate   DateTime
+  dueDate   DateTime      @map("due_date")
   discount  Float         @default(0)
   penalty   Float         @default(0)
   status    InvoiceStatus @default(PENDING)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
 
-  tenantId String
+  tenantId String @map("tenant_id")
   tenant   Tenant @relation(fields: [tenantId], references: [id])
 
-  roomId String
+  roomId String @map("room_id")
   room   Room   @relation(fields: [roomId], references: [id])
 
   payments Payment[]
+
+  @@map("invoices")
 }
 
 model Payment {
@@ -132,11 +163,34 @@ model Payment {
   amount    Float
   type      PaymentMethod @default(MPESA)
   reference String?
-  createdAt DateTime      @default(now())
+  createdAt DateTime      @default(now()) @map("created_at")
 
-  invoiceId String?
+  invoiceId String?  @map("invoice_id")
   invoice   Invoice? @relation(fields: [invoiceId], references: [id])
 
-  tenantId String
+  tenantId String @map("tenant_id")
   tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("payments")
+}
+
+model JwtBlockList {
+  id        String   @id @default(cuid()) @db.VarChar(255)
+  jti       String   @unique
+  expiresAt DateTime @map("expires_at")
+
+  @@map("jwt_block_list")
+}
+
+model Verification {
+  id        String   @id @default(cuid()) @db.VarChar(255)
+  token     String
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@map("verifications")
 }
