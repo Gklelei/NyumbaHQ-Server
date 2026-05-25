@@ -116,3 +116,23 @@ export const RequireLandlord = (req: Request, res: Response, next: NextFunction)
 
     next();
 };
+export const RequireSuperAdmin = (req: Request, res: Response, next: NextFunction) => {
+    const role = req.role;
+    const ALLOWED_ROLES: Role[] = ['SUPER_ADMIN'];
+
+    if (!role) {
+        return res.status(401).json({
+            _custom: false,
+            _message: 'Authentication required',
+        });
+    }
+
+    if (!ALLOWED_ROLES.includes(role)) {
+        return res.status(403).json({
+            _custom: false,
+            _message: 'Insufficient permissions',
+        });
+    }
+
+    next();
+};

@@ -6,9 +6,11 @@ import jwt from 'jsonwebtoken';
 import { v7 as uuid } from 'uuid';
 import { getRedis } from '@/lib/redis.js';
 import { REDIS_KEYS } from '@/shared/redis.keys.js';
+import { inject, injectable } from 'tsyringe';
 
+@injectable()
 export class AuthService {
-    private authRepo = new AuthRepository();
+    constructor(@inject(AuthRepository) private readonly authRepo: AuthRepository) {}
 
     async registerUser(userData: IUserRegisterDto) {
         const existingUser = await this.authRepo.getUserByEmail({ email: userData.email });
