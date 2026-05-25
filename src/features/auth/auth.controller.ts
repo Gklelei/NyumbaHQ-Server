@@ -3,9 +3,11 @@ import { AuthService } from './auth.service.js';
 import type { Request, Response } from 'express';
 import { ValidateUserSchema, type IUserRegisterDto } from './auth.dto.js';
 import type { Role } from '@/generated/prisma/index.js';
+import { inject, injectable } from 'tsyringe';
 
+@injectable()
 export class AuthController {
-    private authService = new AuthService();
+    constructor(@inject(AuthService) private readonly authService: AuthService) {}
 
     Register = async (req: Request, res: Response): Promise<void> => {
         try {
@@ -93,7 +95,7 @@ export class AuthController {
         if (!req.user) {
             return res.status(400).json({ _custom: true, _message: 'Missing user in request' });
         }
-        return res.status(200).json({ data: req.userId });
+        return res.status(200).json({ data: req.user });
     };
 
     Logout = async (req: Request, res: Response) => {
@@ -104,6 +106,7 @@ export class AuthController {
                     .json({ _custom: true, _message: 'Missing jti or userId in request' });
             }
             await this.authService.Logout({ jti: req.jti, uuid: req.userId });
+            res.clearCookie('access-token');
             res.status(200).json({ _message: 'User logged out' });
         } catch (error) {
             console.log({ error });

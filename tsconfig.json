@@ -36,7 +36,9 @@
         "moduleResolution": "nodenext",
         "esModuleInterop": true,
         "ignoreDeprecations": "6.0",
-
+        // tsyring
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
         // Recommended Options
         "strict": true,
         "jsx": "react-jsx",

@@ -1,3 +1,5 @@
+import 'reflect-metadata';
+
 import dotenv from 'dotenv';
 import { availableParallelism } from 'node:os';
 import cluster from 'node:cluster';
@@ -10,6 +12,9 @@ const PORT = (process.env.PORT as string) || '3030';
 const NUM_OF_CPUS = availableParallelism();
 const LESS_CPUS = parseInt(process.env.LESS_CPUS!) || 3;
 
+const MAX_RESTARTS = 5;
+const restartTracker = new Map<number, number>();
+
 if (cluster.isPrimary) {
     console.log(`Master process: ${process.pid} is running `);
     console.log(`Available cpu's:${NUM_OF_CPUS}`);
@@ -21,7 +26,22 @@ if (cluster.isPrimary) {
 
     cluster.on('exit', (worker, signal, code) => {
         console.log(`Worker ${worker.process.pid} died (code: ${code}, signal: ${signal})`);
-        cluster.fork();
+
+        const crashes = restartTracker.get(worker.id) || 0;
+
+        restartTracker.delete(worker.id);
+        if (crashes >= MAX_RESTARTS) {
+            console.error(`Worker ${worker.process.pid} exceeded max restart attempts`);
+
+            return;
+        }
+
+        const newWorker = cluster.fork();
+        restartTracker.set(newWorker.id, crashes + 1);
+
+        console.log(
+            `Restarted worker as ${newWorker.process.pid} (attempt ${crashes + 1}/${MAX_RESTARTS})`
+        );
     });
 } else {
     const BootStrapApp = async () => {

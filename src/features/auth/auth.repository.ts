@@ -1,7 +1,10 @@
 import { db } from '@/lib/prisma.js';
 import type { IUserRegisterDto, IUserEntityDto } from './auth.dto.js';
+import type { IAuthInterface } from './auth.interface.js';
+import { injectable } from 'tsyringe';
 
-export class AuthRepository {
+@injectable()
+export class AuthRepository implements IAuthInterface {
     async getUserByEmail({ email }: { email: string }): Promise<IUserEntityDto | null> {
         const user = await db.user.findUnique({
             where: {
